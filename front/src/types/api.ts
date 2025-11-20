@@ -143,6 +143,19 @@ export interface DashboardFilters {
   direction?: Direction | "";
 }
 
+export interface DistributionEntry {
+  name: string;
+  total: number;
+  count: number;
+}
+
+export interface ProjectionPoint {
+  month: string;
+  to_receive: number;
+  to_pay: number;
+  net: number;
+}
+
 export interface LoginRequest {
   login: string;
   password: string;

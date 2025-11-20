@@ -11,7 +11,7 @@
     "start": "nest start",
     "start:dev": "nest start --watch",
     "start:debug": "nest start --debug --watch",
-    "start:prod": "node dist/main",
+    "start:prod": "node dist/src/main",
     "lint": "eslint \"{src,apps,libs,test}/**/*.ts\" --fix",
     "test": "jest",
     "test:watch": "jest --watch",
@@ -19,7 +19,8 @@
     "test:debug": "node --inspect-brk -r tsconfig-paths/register -r ts-node/register node_modules/.bin/jest --runInBand",
     "test:e2e": "jest --config ./test/jest-e2e.json",
     "test:integration": "jest --config ./jest-integration.json",
-    "seed": "NODE_ENV=development ts-node -r tsconfig-paths/register --project tsconfig.json database/run-seed.ts",
+    "seed": "node database/run-seed.js",
+    "seed:if-empty": "node database/run-seed-if-empty.js",
     "migration:run": "ts-node -r tsconfig-paths/register --project tsconfig.json database/run-migrations.ts"
   },
   "dependencies": {

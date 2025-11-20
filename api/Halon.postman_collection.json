@@ -1,0 +1,244 @@
+{
+  "info": {
+    "name": "Halon API",
+    "_postman_id": "f2c7b8b8-1111-4f21-9a9a-halon-collection",
+    "description": "Coleção Postman da API Halon (auth, cadastros, títulos, pagamentos, anexos, analytics). Use a variável {{base_url}} e o token {{token}} obtido em /auth/login.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "base_url", "value": "http://localhost:3002" },
+    { "key": "token", "value": "" },
+    { "key": "title_id", "value": "" },
+    { "key": "installment_id", "value": "" },
+    { "key": "payment_id", "value": "" },
+    { "key": "document_id", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Login",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{base_url}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"login\": \"admin\",\n  \"password\": \"admin\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Validate token",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{base_url}}/auth/validate-token"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Cadastros",
+      "item": [
+        {
+          "name": "Categorias - Listar",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{base_url}}/categories?per_page=50"
+          }
+        },
+        {
+          "name": "Categorias - Criar",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": "{{base_url}}/categories",
+            "body": { "mode": "raw", "raw": "{\n  \"name\": \"Serviços\",\n  \"type\": \"out\"\n}" }
+          }
+        },
+        {
+          "name": "Fornecedores - Listar",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{base_url}}/suppliers?per_page=50"
+          }
+        },
+        {
+          "name": "Formas de pagamento - Listar",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{base_url}}/payment_methods?per_page=50"
+          }
+        },
+        {
+          "name": "Contas bancárias - Listar",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{base_url}}/bank_accounts?per_page=50"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Títulos e Parcelas",
+      "item": [
+        {
+          "name": "Criar título",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": "{{base_url}}/titles",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"direction\": \"OUT\",\n  \"total_value\": 2000,\n  \"issue_date\": \"2025-11-01\",\n  \"due_date\": \"2025-12-01\",\n  \"category_id\": null,\n  \"supplier_id\": null,\n  \"payment_method_id\": null,\n  \"bank_account_id\": null,\n  \"description\": \"Título demo\",\n  \"observation\": \"Gerado via collection\",\n  \"installments\": [\n    { \"due_date\": \"2025-11-15\", \"value\": 1000 },\n    { \"due_date\": \"2025-12-01\", \"value\": 1000 }\n  ]\n}"
+            }
+          }
+        },
+        {
+          "name": "Listar títulos",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{base_url}}/titles?per_page=20"
+          }
+        },
+        {
+          "name": "Detalhar título",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{base_url}}/titles/{{title_id}}"
+          }
+        },
+        {
+          "name": "Parcelas do título",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{base_url}}/title_installmentes?filterBy=title_id&filterType=eq&filterValue={{title_id}}&per_page=100"
+          }
+        },
+        {
+          "name": "Criar parcela",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": "{{base_url}}/title_installmentes",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title_id\": \"{{title_id}}\",\n  \"value\": 500,\n  \"due_date\": \"2025-12-15\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Pagamentos",
+      "item": [
+        {
+          "name": "Registrar pagamento",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": "{{base_url}}/payments",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title_installment_id\": \"{{installment_id}}\",\n  \"value\": 500,\n  \"paid_at\": \"2025-11-20\",\n  \"sender_bank_account_id\": \"<bank_id>\",\n  \"receiver_bank_account_id\": \"<bank_id>\",\n  \"payment_method_id\": \"<payment_method_id>\",\n  \"note\": \"Pagamento demo\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Listar pagamentos (por título)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{base_url}}/payments?filterBy=title_installment_id&filterType=eq&filterValue={{installment_id}}&per_page=50"
+          }
+        },
+        {
+          "name": "Conciliar pagamento",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{base_url}}/payments/{{payment_id}}/conciliate"
+          }
+        },
+        {
+          "name": "Estornar pagamento",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{base_url}}/payments/{{payment_id}}/void"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Anexos",
+      "item": [
+        {
+          "name": "Upload anexo (parcela)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": "{{base_url}}/documents",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "title_installment_id", "value": "{{installment_id}}", "type": "text" },
+                { "key": "file", "type": "file", "src": "" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Listar anexos (por parcelas)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{base_url}}/documents?filterBy=title_installment_id&filterType=eq&filterValue={{installment_id}}"
+          }
+        },
+        {
+          "name": "Download anexo",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{base_url}}/documents/{{document_id}}/download"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Analytics",
+      "item": [
+        { "name": "Overview", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }], "url": "{{base_url}}/analytics/overview" } },
+        { "name": "Cashflow", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }], "url": "{{base_url}}/analytics/cashflow?months=6&direction=" } },
+        { "name": "Por categoria", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }], "url": "{{base_url}}/analytics/by-category?direction=&limit=6" } },
+        { "name": "Por fornecedor/cliente", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }], "url": "{{base_url}}/analytics/by-supplier?direction=&limit=6" } },
+        { "name": "Projeção", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }], "url": "{{base_url}}/analytics/projection?months=6" } },
+        { "name": "Pagamentos recentes", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }], "url": "{{base_url}}/analytics/recent-payments?limit=5&direction=" } }
+      ]
+    }
+  ]
+}

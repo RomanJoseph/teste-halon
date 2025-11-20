@@ -23,6 +23,31 @@ export class AnalyticsController {
     return this.service.getCashflow(parsed > 0 ? parsed : 6, direction as 'IN' | 'OUT' | undefined);
   }
 
+  @Get('by-category')
+  @ApiOperation({ summary: 'Distribuição de pendências por categoria' })
+  byCategory(
+    @Query('direction') direction?: string,
+    @Query('limit') limit?: string,
+  ) {
+    return this.service.getByCategory(direction as 'IN' | 'OUT' | undefined, Number(limit) || 10);
+  }
+
+  @Get('by-supplier')
+  @ApiOperation({ summary: 'Distribuição de pendências por fornecedor/cliente' })
+  bySupplier(
+    @Query('direction') direction?: string,
+    @Query('limit') limit?: string,
+  ) {
+    return this.service.getBySupplier(direction as 'IN' | 'OUT' | undefined, Number(limit) || 10);
+  }
+
+  @Get('projection')
+  @ApiOperation({ summary: 'Projeção de saldo futuro por mês (pendências programadas)' })
+  projection(@Query('months') months?: string) {
+    const parsed = Number(months);
+    return this.service.getProjection(parsed > 0 ? parsed : 6);
+  }
+
   @Get('recent-payments')
   @ApiOperation({ summary: 'Últimos pagamentos registrados/conciliados' })
   recentPayments(

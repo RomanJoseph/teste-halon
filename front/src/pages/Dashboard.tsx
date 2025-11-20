@@ -2,12 +2,18 @@ import { useQuery } from "@tanstack/react-query";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { api } from "@/lib/api";
-import { AnalyticsOverview, CashflowPoint, RecentPaymentSummary } from "@/types/api";
+import {
+  AnalyticsOverview,
+  CashflowPoint,
+  RecentPaymentSummary,
+  DistributionEntry,
+  ProjectionPoint,
+} from "@/types/api";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 
 const formatCurrency = (value: number) =>
   new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(value);
@@ -49,10 +55,61 @@ export default function Dashboard() {
     },
   });
 
+  const { data: byCategory = [] } = useQuery({
+    queryKey: ["analytics-category", direction],
+    queryFn: async () => {
+      const { data } = await api.get<DistributionEntry[]>("/analytics/by-category", {
+        params: { direction: direction === "ALL" ? undefined : direction, limit: 6 },
+      });
+      return data;
+    },
+  });
+
+  const { data: bySupplier = [] } = useQuery({
+    queryKey: ["analytics-supplier", direction],
+    queryFn: async () => {
+      const { data } = await api.get<DistributionEntry[]>("/analytics/by-supplier", {
+        params: { direction: direction === "ALL" ? undefined : direction, limit: 6 },
+      });
+      return data;
+    },
+  });
+
+  const { data: projection = [] } = useQuery({
+    queryKey: ["analytics-projection", months],
+    queryFn: async () => {
+      const { data } = await api.get<ProjectionPoint[]>("/analytics/projection", {
+        params: { months },
+      });
+      return data;
+    },
+  });
+
   const maxBar = Math.max(
     ...cashflow.map((c) => Math.max(c.to_receive, c.to_pay)),
     1,
   );
+  const projectionMax = Math.max(
+    ...projection.map((p) => Math.max(Number(p.to_receive || 0), Number(p.to_pay || 0))),
+    1,
+  );
+
+  const pieColors = ["#FF6363", "#A663CC", "#5BC0BE", "#FFD166", "#52B788", "#8ECAE6"];
+
+  const buildPie = (data: DistributionEntry[]) => {
+    const total = data.reduce((sum, item) => sum + Number(item.total || 0), 0);
+    if (total <= 0) return "conic-gradient(#e5e7eb 0deg 360deg)";
+    let start = 0;
+    const stops: string[] = [];
+    data.forEach((item, idx) => {
+      const pct = Number(item.total || 0) / total;
+      const end = start + pct * 360;
+      const color = pieColors[idx % pieColors.length];
+      stops.push(`${color} ${start}deg ${end}deg`);
+      start = end;
+    });
+    return `conic-gradient(${stops.join(", ")})`;
+  };
 
   return (
     <AppLayout>
@@ -170,11 +227,11 @@ export default function Dashboard() {
           </Card>
         </div>
 
-        <div className="grid gap-4 grid-cols-1 lg:grid-cols-2">
-          <Card>
-            <CardHeader>
-              <CardTitle>Fluxo de caixa (janela selecionada)</CardTitle>
-              <CardDescription>Valores pendentes por mês</CardDescription>
+      <div className="grid gap-4 grid-cols-1 lg:grid-cols-2">
+        <Card>
+          <CardHeader>
+            <CardTitle>Fluxo de caixa (janela selecionada)</CardTitle>
+            <CardDescription>Valores pendentes por mês</CardDescription>
             </CardHeader>
             <CardContent className="space-y-3">
               {cashflow.length === 0 ? (
@@ -240,6 +297,125 @@ export default function Dashboard() {
             </CardContent>
           </Card>
         </div>
+
+        <div className="grid gap-4 grid-cols-1 lg:grid-cols-2">
+          <Card>
+            <CardHeader>
+              <CardTitle>Distribuição por categoria</CardTitle>
+              <CardDescription>Top categorias pendentes</CardDescription>
+            </CardHeader>
+            <CardContent className="grid grid-cols-3 gap-3 items-center">
+              {byCategory.length === 0 ? (
+                <p className="text-muted-foreground text-sm col-span-3">Sem dados.</p>
+              ) : (
+                <>
+                  <div
+                    className="w-32 h-32 rounded-full border border-border"
+                    style={{ backgroundImage: buildPie(byCategory) }}
+                  />
+                  <div className="col-span-2 space-y-2">
+                    {byCategory.map((c, idx) => (
+                      <div key={c.name} className="flex items-center justify-between gap-2 text-sm">
+                        <div className="flex items-center gap-2">
+                          <span
+                            className="h-3 w-3 rounded-full inline-block"
+                            style={{ backgroundColor: pieColors[idx % pieColors.length] }}
+                          />
+                          <span className="font-medium">{c.name}</span>
+                        </div>
+                        <span className="text-muted-foreground">{formatCurrency(c.total)}</span>
+                      </div>
+                    ))}
+                  </div>
+                </>
+              )}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Distribuição por fornecedor/cliente</CardTitle>
+              <CardDescription>Top pendências</CardDescription>
+            </CardHeader>
+            <CardContent className="grid grid-cols-3 gap-3 items-center">
+              {bySupplier.length === 0 ? (
+                <p className="text-muted-foreground text-sm col-span-3">Sem dados.</p>
+              ) : (
+                <>
+                  <div
+                    className="w-32 h-32 rounded-full border border-border"
+                    style={{ backgroundImage: buildPie(bySupplier) }}
+                  />
+                  <div className="col-span-2 space-y-2">
+                    {bySupplier.map((s, idx) => (
+                      <div key={s.name} className="flex items-center justify-between gap-2 text-sm">
+                        <div className="flex items-center gap-2">
+                          <span
+                            className="h-3 w-3 rounded-full inline-block"
+                            style={{ backgroundColor: pieColors[idx % pieColors.length] }}
+                          />
+                          <span className="font-medium">{s.name}</span>
+                        </div>
+                        <span className="text-muted-foreground">{formatCurrency(s.total)}</span>
+                      </div>
+                    ))}
+                  </div>
+                </>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Projeção de saldo futuro</CardTitle>
+            <CardDescription>Saldo líquido (pendente) por mês</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            {projection.length === 0 ? (
+              <p className="text-muted-foreground text-sm">Sem projeções.</p>
+            ) : (
+              projection.map((p) => (
+                <div key={p.month} className="space-y-1">
+                  <div className="flex justify-between text-sm">
+                    <span className="font-medium">{monthLabel(p.month)}</span>
+                    <span className={p.net >= 0 ? "text-success" : "text-destructive"}>
+                      {formatCurrency(p.net)}
+                    </span>
+                  </div>
+                  <div className="flex flex-col gap-1">
+                    <div className="h-2 rounded bg-green-100 dark:bg-green-900/40">
+                      <div
+                        className="h-2 rounded bg-green-500"
+                        style={{
+                          width: `${Math.max(
+                            2,
+                            Math.min(100, (Number(p.to_receive || 0) / projectionMax) * 100),
+                          )}%`,
+                        }}
+                      />
+                    </div>
+                    <div className="h-2 rounded bg-red-100 dark:bg-red-900/40">
+                      <div
+                        className="h-2 rounded bg-red-500"
+                        style={{
+                          width: `${Math.max(
+                            2,
+                            Math.min(100, (Number(p.to_pay || 0) / projectionMax) * 100),
+                          )}%`,
+                        }}
+                      />
+                    </div>
+                    <div className="text-xs text-muted-foreground flex justify-between">
+                      <span>{formatCurrency(p.to_receive)} a receber</span>
+                      <span>{formatCurrency(p.to_pay)} a pagar</span>
+                    </div>
+                  </div>
+                </div>
+              ))
+            )}
+          </CardContent>
+        </Card>
       </div>
     </AppLayout>
   );

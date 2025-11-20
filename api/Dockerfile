@@ -1,26 +1,20 @@
-# Stage 1: Build the application
-FROM node:22-alpine AS build
-
-WORKDIR /usr/src/app
-
-COPY package.json yarn.lock ./
-
-RUN yarn install --frozen-lockfile
-
+# Backend image for Halon
+FROM node:18-alpine AS builder
+WORKDIR /app
+COPY package*.json ./
+RUN npm install
 COPY . .
+RUN npm run build
 
-RUN yarn build
-
-# Stage 2: Create the production-ready image
-FROM node:22-alpine AS production
-
-WORKDIR /usr/src/app
-
-# Copy only necessary files from the build stage
-COPY --from=build /usr/src/app/node_modules ./node_modules
-COPY --from=build /usr/src/app/dist ./dist
-COPY package.json ./
-
-EXPOSE 3000
-
-CMD ["node", "dist/main"]
+FROM node:18-alpine
+WORKDIR /app
+ENV NODE_ENV=production
+COPY --from=builder /app/dist ./dist
+COPY --from=builder /app/package*.json ./
+COPY --from=builder /app/node_modules ./node_modules
+COPY --from=builder /app/database ./database
+COPY --from=builder /app/src ./src
+COPY --from=builder /app/tsconfig.json ./tsconfig.json
+RUN mkdir -p /app/uploads
+EXPOSE 3002
+CMD ["sh", "-c", "npm run migration:run && npm run seed:if-empty && npm run start:prod"]
