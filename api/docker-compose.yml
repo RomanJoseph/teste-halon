@@ -1,0 +1,43 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: halon-api
+    restart: always
+    ports:
+      - '3000:3000'
+    environment:
+      DATABASE_HOST: halon-db
+      DATABASE_PORT: 5432
+      DATABASE_USERNAME: halon
+      DATABASE_PASSWORD: halon
+      DATABASE_NAME: halon
+      JWT_SECRET: your_jwt_secret_key
+    depends_on:
+      - halon-db
+    networks:
+      - app-net
+
+  halon-db:
+    image: postgres:16
+    container_name: halon
+    restart: always
+    ports:
+      - '5432:5432'
+    environment:
+      POSTGRES_USER: halon
+      POSTGRES_PASSWORD: halon
+      POSTGRES_DB: halon
+    volumes:
+      - halon_data:/var/lib/postgresql/data
+    networks:
+      - app-net
+
+networks:
+  app-net:
+    name: app-net
+    driver: bridge
+
+volumes:
+  halon_data:
